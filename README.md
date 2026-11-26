@@ -14,11 +14,16 @@
 - Run Lune or Lute scripts with Roblox APIs via adapters
 - Inspect and change a running play test's live module state
 - Open a published place by ID or a local `.rbxl`, run a script in it, and save it back
-- Bake Studio-only data into your repo: values (CFrames, buffers, …) as `.luau` modules, instances as `.rbxm`, `EditableImage`s as PNG, `EditableMesh`es as glTF
-- Capture high-resolution viewport renders
-- Capture microprofiler dumps and override FFlags at launch
+- Run rodeo code without Studio on [ree](https://github.com/rodeo-rbx/roblox-engine-emulator), an emulated Roblox engine
+- Bake Studio-only data into your repo: values (CFrames, buffers, …) as `.luau` modules, instances as `.rbxm`, `EditableImage`s as PNG, `EditableMesh`es as glTF or OBJ
+- Export models as glTF/GLB, with their hierarchy, PBR textures, skinned rigs and animations, and import glTF scenes back as Models
+- Load PNG, JPEG, glTF and OBJ files from disk into `EditableImage`s and `EditableMesh`es, with no upload
+- Capture high-resolution viewport renders, as any device-simulator preset (phones, tablets, consoles, VR) or a custom size up to 7680×4320
+- Capture microprofiler dumps
+- Launch Studio with FFlag overrides, inline or from a JSON file
+- Script Studio from Lune or TypeScript with [rodeo-client-lune](rodeo-client-lune) and [rodeo-client-ts](rodeo-client-ts), including multiplayer tests with several clients
 
-> **Status:** macOS is fully supported, Windows works but may have some bugs, and Linux isn't supported yet. The API may still change in breaking ways.
+> **Status:** macOS is fully supported, Windows works but may have some bugs, and Linux support via Vinegar is coming soon.
 
 ## Examples
 
@@ -126,6 +131,19 @@ local roblox = require("@rodeo/roblox")
 local roots = roblox.importInstances("map.rbxm")
 print(roots[1].ClassName, roots[1].Name)'
 Model Map
+```
+
+`exportEditableScene` writes glTF/GLB instead, for Blender and other 3D tools, and returns a warning for each feature it approximated or dropped. `importEditableScene` brings a glTF scene back as one Model.
+
+```bash
+$ rodeo run --source '
+local roblox = require("@rodeo/roblox")
+roblox.exportEditableScene("chair.glb", { workspace.Chair })'
+
+$ rodeo run --source '
+local roblox = require("@rodeo/roblox")
+local scene = roblox.importEditableScene("chair.glb")
+scene.roots[1].Parent = workspace'
 ```
 
 ### Bake data into your source tree
