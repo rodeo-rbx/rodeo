@@ -193,7 +193,7 @@ $ rodeo run --ree="--roots game/shared;game/src" --context server test.luau
 - Viewport captures, the device simulator, `roblox.importInstances` / `exportInstances`, `--context mcp|cmd`, `--place`, `--save` and `--profile` need a Studio.
 - A script's waits on its own clock (`task.wait`, a Heartbeat) take no real time, and its waits on the host (a file, stdin) take none of its own. A run gets 3600 virtual seconds; `RODEO_REE_SECONDS` sets that.
 - ree's own options go after an `=`, as one string: `--ree="--roots game/shared;game/src --offline"`. It is split into words and handed to `ree run` as they are; quotes keep a word with spaces together (`--ree="--roots 'my game/src'"`), and a backslash is itself. A script's `@rodeo run` directive can carry the same.
-- `ree` is found through `RODEO_REE`, else on PATH, and must be newer than 0.2.0-rodeo.1.
+- `ree` is found through `RODEO_REE`, else on PATH, and must have the host call: a build of [rodeo-rbx/roblox-engine-emulator](https://github.com/rodeo-rbx/roblox-engine-emulator) (`cargo build --release`), which has no releases of its own; upstream's releases have no host call.
 
 ## State
 

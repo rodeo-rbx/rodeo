@@ -284,7 +284,7 @@ impl Driver {
             connected = accept => connected.map_err(Some),
             _ = self.child.wait() => Err(None),
             _ = tokio::time::sleep(CONNECT_TIMEOUT) => Err(Some(format!(
-                "ree did not connect back within {}s. `rodeo run --ree` needs a ree with the host call (rodeo-rbx/roblox-engine-emulator newer than 0.2.0-rodeo.1)",
+                "ree did not connect back within {}s. `rodeo run --ree` needs a ree with the host call (a build of rodeo-rbx/roblox-engine-emulator; upstream's releases have none)",
                 CONNECT_TIMEOUT.as_secs()
             ))),
         }
@@ -440,9 +440,9 @@ fn trim(bytes: &[u8]) -> &[u8] {
 }
 
 /// The members the run used that ree does not emulate (its summary's
-/// `missing` list: each answered nil instead of doing its work).
+/// `unemulated` list: each answered nil instead of doing its work).
 fn missing_notes(summary: Option<&serde_json::Value>) -> Vec<String> {
-    let members = summary.and_then(|summary| summary["missing"].as_array());
+    let members = summary.and_then(|summary| summary["unemulated"].as_array());
     members
         .into_iter()
         .flatten()
@@ -503,8 +503,8 @@ pub fn locate() -> Result<PathBuf> {
         .find(|candidate| candidate.is_file())
         .ok_or_else(|| {
             anyhow!(
-                "--ree needs ree (roblox-engine-emulator) and found none on PATH. Install github:rodeo-rbx/roblox-engine-emulator \
-                 (newer than 0.2.0-rodeo.1), or set RODEO_REE to its executable"
+                "--ree needs ree (roblox-engine-emulator) and found none on PATH. Build rodeo-rbx/roblox-engine-emulator \
+                 (upstream's releases have no host call) and put it on PATH, or set RODEO_REE to its executable"
             )
         })
 }
@@ -515,11 +515,11 @@ mod tests {
 
     #[test]
     fn missing_members_are_noted_with_their_counts() {
-        let summary = serde_json::json!({ "output": [{ "kind": "print", "message": "hello" }], "missing": [
-            { "member": "EncodingService.Base64Encode", "count": 3 },
-            { "member": "Sound.PlaybackLoudness", "count": 1 },
+        let summary = serde_json::json!({ "output": [{ "kind": "print", "message": "hello" }], "unemulated": [
+            { "member": "Humanoid.TakeDamage", "count": 3, "first": "ReplicatedStorage.RURFixtures.Probe:8" },
+            { "member": "Sound.PlaybackLoudness", "count": 1, "first": null },
         ] });
-        assert_eq!(missing_notes(Some(&summary)), ["EncodingService.Base64Encode (used 3 times)", "Sound.PlaybackLoudness"]);
+        assert_eq!(missing_notes(Some(&summary)), ["Humanoid.TakeDamage (used 3 times)", "Sound.PlaybackLoudness"]);
         assert!(missing_notes(Some(&serde_json::json!({ "output": [] }))).is_empty());
         assert!(missing_notes(None).is_empty());
     }

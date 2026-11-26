@@ -21,7 +21,7 @@ function findRee(): string | undefined {
   return undefined;
 }
 
-// A ree without the host call (0.2.0-rodeo.1 and older) fails every run with
+// A ree without the host call (upstream's releases) fails every run with
 // a message saying so: only a ree that has it can run the suite.
 function hasHostCall(ree: string): boolean {
   const dir = mkdtempSync(join(tmpdir(), "rodeo-ree-probe-"));
@@ -214,12 +214,12 @@ suite("--ree (CLI)", () => {
   });
 
   it("names a member ree does not emulate when a script uses one", () => {
-    // EncodingService's hashes are not emulated (ree's src/services/encoding.rs):
-    // ComputeBufferHash answers nil.
-    const result = rodeo(["--show-return", "--source", `return game:GetService("EncodingService"):ComputeBufferHash(buffer.fromstring("ab"), Enum.HashAlgorithm.Sha256) == nil`]);
+    // ree has no Humanoid simulation (its docs/engine.md, "Known limitations"):
+    // TakeDamage does nothing and answers nil.
+    const result = rodeo(["--show-return", "--source", `return Instance.new("Humanoid"):TakeDamage(10) == nil`]);
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout)).toBe(true);
-    expect(result.stderr).toContain("EncodingService.ComputeBufferHash is not emulated");
+    expect(result.stderr).toContain("Humanoid.TakeDamage is not emulated");
   });
 
   it("returns and bakes a buffer from every kind of run", () => {

@@ -295,9 +295,9 @@ rodeo run --ree="--roots game/shared;game/src" --context server test.luau
   running at the limit exits 2 with a message.
 - **Every run is a new engine.** Nothing carries over between runs, and there is
   no `rodeo state` for them.
-- `ree` is found through `RODEO_REE`, else on PATH. It must have the host call
-  (rodeo-rbx/roblox-engine-emulator newer than 0.2.0-rodeo.1); an older one
-  fails the run with a message saying so.
+- `ree` is found through `RODEO_REE`, else on PATH. It must have the host call:
+  a build of rodeo-rbx/roblox-engine-emulator (upstream's releases have none);
+  another ree fails the run with a message saying so.
 
 ## `@rodeo` API
 

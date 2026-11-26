@@ -27,7 +27,7 @@ return function(Context: any)
 	if type(hostCall) ~= "function" then
 		error(
 			"this ree has no host call (Context.HostCall), which `rodeo run --ree` runs a script through: "
-				.. "it needs a rodeo-rbx/roblox-engine-emulator newer than 0.2.0-rodeo.1",
+				.. "it needs a build of rodeo-rbx/roblox-engine-emulator (upstream's releases have none)",
 			0
 		)
 	end
