@@ -331,14 +331,35 @@ fn prepare_execution(args: RunArgs, resolved: ResolvedScript) -> Result<RunConfi
 /// one run and answer its host calls from this process. No serve and no
 /// Studio are involved.
 async fn run_on_ree(cfg: RunConfig) -> Result<rodeo_client::RunResult> {
-    use crate::shared::target::DomKind;
+    use crate::shared::target::{DomKind, RunContext};
 
     // The engine's kind, ahead of the caller's own ree options so an
     // explicit --mode / --run-context among them still has the last word.
-    let mut args: Vec<String> = match cfg.route.ree_kind()? {
+    // A play run's harness is this plugin, so it runs as a plugin's code
+    // (`--identity 5`), as in a Studio playtest: in the Studio VM, with the
+    // services and capabilities a plugin has (ScriptEditorService, writing a
+    // script's Source). The shim Script or LocalScript it starts for a
+    // server or client context runs as a game script, as in Studio. An edit
+    // run's code is a plugin's already.
+    let plugin = || ["--identity".to_string(), "5".to_string()];
+    let kind = cfg.route.ree_kind()?;
+    // The identity the script runs at, as in a Studio DataModel of that kind:
+    // a server's or client's own (a game script's, through the runner's shim)
+    // unless --context plugin says otherwise; an edit session's is a plugin's.
+    let context = match (cfg.route.context, kind) {
+        (Some(RunContext::Server), DomKind::Server) | (None, DomKind::Server) => "server",
+        (Some(RunContext::Client), DomKind::Client) | (None, DomKind::Client) => "client",
+        (Some(RunContext::Plugin), _) | (None, DomKind::Edit) => "plugin",
+        (Some(context), kind) => bail!(
+            "--context {} doesn't run in ree's {} (a server's scripts run on a server, a client's on a client)",
+            context.as_str(),
+            kind.as_str()
+        ),
+    };
+    let mut args: Vec<String> = match kind {
         DomKind::Edit => vec!["--mode".into(), "edit".into()],
-        DomKind::Server => vec!["--mode".into(), "play".into(), "--run-context".into(), "server".into()],
-        DomKind::Client => vec!["--mode".into(), "play".into(), "--run-context".into(), "client".into()],
+        DomKind::Server => ["--mode", "play", "--run-context", "server"].map(String::from).into_iter().chain(plugin()).collect(),
+        DomKind::Client => ["--mode", "play", "--run-context", "client"].map(String::from).into_iter().chain(plugin()).collect(),
     };
     args.extend(cfg.ree.unwrap_or_default());
 
@@ -356,6 +377,7 @@ async fn run_on_ree(cfg: RunConfig) -> Result<rodeo_client::RunResult> {
         plugin: crate::studio_backend::plugin_embed::embedded().to_vec(),
         args,
         seconds,
+        context: context.to_string(),
     };
     let request = RunRequest {
         script: cfg.script_content,

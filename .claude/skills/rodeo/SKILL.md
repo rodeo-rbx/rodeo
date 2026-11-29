@@ -278,6 +278,12 @@ rodeo run --ree="--roots game/shared;game/src" --context server test.luau
   `--ree "--roots x"` (a space, no `=`) is an error that says so.
 - **Kind**: an edit session by default. `--context server` or `--context client`
   makes it a running server or client; no `--mode` is needed.
+- **Identity, as in a Studio playtest**: a server's or client's code runs as a
+  game script (`--context server|client`, or `--mode test` alone), and
+  `--context plugin` with `--mode test` (and `--dom client` for the client) runs
+  it as plugin code; an edit session's is a plugin's. rodeo runs ree's harness
+  as a plugin (`--identity 5`), so a ree from before upstream's 145639e can't
+  run a server or client. `--dom client --context server` is refused.
 - **What works**: output, return values and `--return`, exit codes and
   `process.exit`, script arguments, file requires, `--reload-requires`,
   `@rodeo/fs`, `io`, `stream` and `process`, `roblox.bake`, and `--adapter lune|lute`.

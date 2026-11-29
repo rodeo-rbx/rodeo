@@ -92,6 +92,21 @@ suite("--ree (CLI)", () => {
     expect(kind(["--mode", "run"])).toEqual({ running: true, server: true });
   });
 
+  it("runs a server's or client's code as a game script and --context plugin as a plugin, as a Studio playtest does", () => {
+    // ScriptEditorService is a plugin's service: a game script gets nil for it, plugin code gets it.
+    const probe = `return game:GetService("ScriptEditorService") ~= nil`;
+    const plugin = (args: string[]) => JSON.parse(rodeo([...args, "--show-return", "--source", probe]).stdout);
+    expect(plugin(["--context", "server"])).toBe(false);
+    expect(plugin(["--context", "client"])).toBe(false);
+    expect(plugin(["--mode", "test", "--context", "plugin"])).toBe(true);
+    expect(plugin(["--mode", "test", "--dom", "client", "--context", "plugin"])).toBe(true);
+    expect(plugin([])).toBe(true);
+    // A server's scripts don't run on a client: refused before ree starts.
+    const mismatched = rodeo(["--dom", "client", "--context", "server", "--source", "return 1"]);
+    expect(mismatched.exitCode).not.toBe(0);
+    expect(mismatched.stderr).toContain("--context server doesn't run in ree's client");
+  });
+
   it("reads and writes host files through @rodeo/fs and @rodeo/stream, relative to where rodeo ran", () => {
     const result = rodeo(["--show-return", "--source", `
       local fs = require("@rodeo/fs")

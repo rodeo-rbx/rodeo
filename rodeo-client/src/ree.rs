@@ -72,6 +72,11 @@ pub struct ReeEngine {
     pub args: Vec<String>,
     /// Virtual seconds the run may take before `ree` ends it.
     pub seconds: f64,
+    /// The run's context as the runner takes it (`plugin`, `server` or
+    /// `client`): `server` and `client` run the script through the runner's
+    /// shim Script or LocalScript, as a game script, while the harness (this
+    /// plugin, at `--identity 5`) stays plugin code, as in a Studio playtest.
+    pub context: String,
 }
 
 /// Run `opts` in a new `ree` process. The stream ends with the run.
@@ -154,10 +159,12 @@ async fn start(engine: ReeEngine, opts: RunCodeOpts) -> Result<ReeChannel> {
     let run = proto::RunCommand {
         execution_id: execution_id.clone(),
         script: opts.source,
-        // The run's code is required on the harness's own thread: the engine
-        // is one DataModel whose kind (edit, server, client) its own options
-        // set, so there is no other DOM or identity to hop to.
-        context: "plugin".to_string(),
+        // The engine is one DataModel whose kind (edit, server, client) its
+        // own options set, so there is no other DOM to hop to; but in a play
+        // run the harness is plugin code (`--identity 5`) and a script it
+        // starts is a game script, as in Studio, so the runner's context
+        // picks the identity the run's code gets.
+        context: engine.context.clone(),
         log_filter: opts.log_filter.map(buffa::MessageField::some).unwrap_or_else(buffa::MessageField::none),
         reload_requires: if opts.reload_requires { Some(true) } else { None },
         script_args: opts.script_args,
