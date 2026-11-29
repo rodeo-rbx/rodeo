@@ -214,12 +214,12 @@ suite("--ree (CLI)", () => {
   });
 
   it("names a member ree does not emulate when a script uses one", () => {
-    // ree has no Humanoid simulation (its docs/engine.md, "Known limitations"):
-    // TakeDamage does nothing and answers nil.
-    const result = rodeo(["--show-return", "--source", `return Instance.new("Humanoid"):TakeDamage(10) == nil`]);
+    // UnequipTools is ree's own example of a member it does not emulate (its
+    // src/unemulated_tests.rs): it does nothing and answers nil.
+    const result = rodeo(["--show-return", "--source", `return Instance.new("Humanoid"):UnequipTools() == nil`]);
     expect(result.exitCode).toBe(0);
     expect(JSON.parse(result.stdout)).toBe(true);
-    expect(result.stderr).toContain("Humanoid.TakeDamage is not emulated");
+    expect(result.stderr).toContain("Humanoid.UnequipTools is not emulated");
   });
 
   it("returns and bakes a buffer from every kind of run", () => {
