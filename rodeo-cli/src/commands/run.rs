@@ -362,6 +362,20 @@ async fn run_on_ree(cfg: RunConfig) -> Result<rodeo_client::RunResult> {
         DomKind::Client => ["--mode", "play", "--run-context", "client"].map(String::from).into_iter().chain(plugin()).collect(),
     };
     args.extend(cfg.ree.unwrap_or_default());
+    // A loopback run (`--ree="--run-context loopback"`: a server and a client
+    // in one process, as a Studio play test has) runs the script on one of
+    // its sides: the client for a client's run, else the server.
+    let loopback = if rodeo_client::ree::asks_for_loopback(&args) {
+        Some(match kind {
+            DomKind::Client => rodeo_client::ree::LoopbackSide::Client,
+            DomKind::Server => rodeo_client::ree::LoopbackSide::Server,
+            DomKind::Edit => bail!(
+                "a loopback run is a play session: say which side the script runs on (--mode run or --context server for the server, --context client for the client)"
+            ),
+        })
+    } else {
+        None
+    };
 
     let seconds = match std::env::var("RODEO_REE_SECONDS") {
         Ok(text) => text
@@ -378,6 +392,7 @@ async fn run_on_ree(cfg: RunConfig) -> Result<rodeo_client::RunResult> {
         args,
         seconds,
         context: context.to_string(),
+        loopback,
     };
     let request = RunRequest {
         script: cfg.script_content,

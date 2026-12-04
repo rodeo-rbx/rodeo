@@ -77,6 +77,50 @@ pub struct ReeEngine {
     /// shim Script or LocalScript, as a game script, while the harness (this
     /// plugin, at `--identity 5`) stays plugin code, as in a Studio playtest.
     pub context: String,
+    /// For a loopback run (`--run-context loopback` among `args`: a server
+    /// and a client in one process), the side the script runs on. ree takes
+    /// a loopback run's harness by side, so the harness is written for it.
+    pub loopback: Option<LoopbackSide>,
+}
+
+/// A side of a loopback run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LoopbackSide {
+    Server,
+    Client,
+}
+
+/// Whether `args` (ree's own options, as `ree run` takes them) ask for a
+/// loopback run. The last `--run-context` is the one ree keeps.
+pub fn asks_for_loopback(args: &[String]) -> bool {
+    let mut context = None;
+    let mut index = 0;
+    while index < args.len() {
+        if args[index] == "--run-context" {
+            context = args.get(index + 1).map(String::as_str);
+            index += 1;
+        } else if let Some(value) = args[index].strip_prefix("--run-context=") {
+            context = Some(value);
+        }
+        index += 1;
+    }
+    context == Some("loopback")
+}
+
+/// The harness as ree takes it for this run: for one DataModel the function
+/// itself, for a loopback run the function under its side's name.
+fn harness_for(loopback: Option<LoopbackSide>) -> String {
+    const ONE: &str = "\nreturn run\n";
+    match loopback {
+        None => HARNESS.to_string(),
+        Some(side) => {
+            let name = match side {
+                LoopbackSide::Server => "Server",
+                LoopbackSide::Client => "Client",
+            };
+            HARNESS.replacen(ONE, &format!("\nreturn {{ {name} = run }}\n"), 1)
+        }
+    }
 }
 
 /// Run `opts` in a new `ree` process. The stream ends with the run.
@@ -123,7 +167,7 @@ async fn start(engine: ReeEngine, opts: RunCodeOpts) -> Result<ReeChannel> {
     let dir = RunDir(dir);
     let harness = dir.0.join("Rodeo.luau");
     let plugin = dir.0.join("plugin.rbxm");
-    std::fs::write(&harness, HARNESS).with_context(|| format!("writing {}", harness.display()))?;
+    std::fs::write(&harness, harness_for(engine.loopback)).with_context(|| format!("writing {}", harness.display()))?;
     std::fs::write(&plugin, &engine.plugin).with_context(|| format!("writing {}", plugin.display()))?;
 
     let listener = TcpListener::bind("127.0.0.1:0").await.context("opening the engine's host port")?;
@@ -519,6 +563,24 @@ pub fn locate() -> Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_loopback_run_gets_the_harness_under_its_side() {
+        assert!(HARNESS.ends_with("\nreturn run\n"), "the harness ends with the line that is rewritten");
+        assert_eq!(harness_for(None), HARNESS);
+        assert!(harness_for(Some(LoopbackSide::Server)).ends_with("\nreturn { Server = run }\n"));
+        assert!(harness_for(Some(LoopbackSide::Client)).ends_with("\nreturn { Client = run }\n"));
+    }
+
+    #[test]
+    fn the_last_run_context_says_whether_a_run_is_loopback() {
+        let args = |text: &str| text.split(' ').map(String::from).collect::<Vec<_>>();
+        assert!(asks_for_loopback(&args("--mode play --run-context server --place-file a.rbxl --run-context loopback")));
+        assert!(asks_for_loopback(&args("--run-context=loopback")));
+        assert!(!asks_for_loopback(&args("--mode play --run-context server")));
+        assert!(!asks_for_loopback(&args("--run-context loopback --run-context=client")));
+        assert!(!asks_for_loopback(&args("--mode edit")));
+    }
 
     #[test]
     fn missing_members_are_noted_with_their_counts() {

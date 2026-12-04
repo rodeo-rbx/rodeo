@@ -108,6 +108,22 @@ suite("--ree (CLI)", () => {
     expect(mismatched.stderr).toContain("--context server doesn't run in ree's client");
   });
 
+  it("runs on either side of a loopback run, where a server has a client as a play test has", () => {
+    const probe = `local RunService = game:GetService("RunService") local Players = game:GetService("Players") for _ = 1, 120 do if #Players:GetPlayers() > 0 then break end task.wait() end return { server = RunService:IsServer(), players = #Players:GetPlayers() }`;
+    const run = (args: string[], ree?: string) => rodeo([...args, "--show-return", "--source", probe], { ree });
+    // A server alone has nobody in it.
+    expect(JSON.parse(run(["--context", "server"]).stdout)).toEqual({ server: true, players: 0 });
+    // ree's own --run-context loopback makes a server and a client in one process: the script runs on the
+    // side its context names, and the other side is there.
+    expect(JSON.parse(run(["--context", "server"], "--run-context loopback").stdout)).toEqual({ server: true, players: 1 });
+    expect(JSON.parse(run(["--context", "client"], "--run-context loopback").stdout)).toEqual({ server: false, players: 1 });
+    expect(JSON.parse(run(["--mode", "run", "--context", "plugin"], "--run-context loopback").stdout)).toEqual({ server: true, players: 1 });
+    // An edit session has no sides.
+    const edit = run([], "--run-context loopback");
+    expect(edit.exitCode).not.toBe(0);
+    expect(edit.stderr).toContain("a loopback run is a play session");
+  });
+
   it("reads and writes host files through @rodeo/fs and @rodeo/stream, relative to where rodeo ran", () => {
     const result = rodeo(["--show-return", "--source", `
       local fs = require("@rodeo/fs")

@@ -189,6 +189,7 @@ $ rodeo run --ree="--roots game/shared;game/src" --context server test.luau
 ```
 
 - ree is an edit session by default; `--context server` or `--context client` makes it a running server or client. Each run gets a new ree process, so nothing carries over between runs.
+- A server alone has no players. `--ree="--run-context loopback"` makes a server and a client in one process, as a Studio play test has, and the script runs on the side its context names (`--context server`, `--context client`, or `--mode run --context plugin` for plugin code on the server). Add ree's `--boot-place-scripts` to have the place's own scripts run beside it.
 - As in a Studio playtest, a server's or client's code runs as a game script, and `--mode test --context plugin` runs it as plugin code. rodeo runs ree's harness as a plugin (`--identity 5`), which needs a ree from upstream's 145639e on.
 - The run's code in ree is the plugin's own, so `@rodeo/fs`, `io`, `stream`, `process`, return values and the Lune and Lute adapters work as in Studio. What needs an engine service works where ree emulates it: a member it does not emulate answers nil, and rodeo names it on stderr.
 - Viewport captures, the device simulator, `roblox.importInstances` / `exportInstances`, `--context mcp|cmd`, `--place`, `--save` and `--profile` need a Studio.
