@@ -135,6 +135,15 @@ suite("--ree (CLI)", () => {
     expect(value.cwd.endsWith(dir.replace(/^\/private/, ""))).toBe(true);
   });
 
+  it("answers any number of calls in a row", () => {
+    // Each reply resumes the script inside the chain of deferred events its call began, and the engine cuts a
+    // chain at 80 deep: the 20th call in a row was never answered.
+    const result = rodeo(["--source", `local fs = require("@rodeo/fs") local seen = 0 for _ = 1, 500 do if fs.exists(".") then seen += 1 end end print("answered", seen)`]);
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("answered 500\n");
+    expect(result.stdout + result.stderr).not.toContain("re-entrancy");
+  });
+
   it("pipes stdin to the script and its stream writes to stdout", () => {
     const result = rodeo(["--source", `
       local io = require("@rodeo/io")

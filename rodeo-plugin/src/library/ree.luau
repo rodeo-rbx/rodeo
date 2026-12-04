@@ -12,7 +12,8 @@
 	PluginMessage out as JSON, the engine waits, and the host's ServerMessage
 	comes back (empty for a message that has no reply). The engine does
 	nothing else while it waits and its clocks stand, so the script's calls to
-	the host (`@rodeo/fs`, `@rodeo/io`, ...) take no time in the run.
+	the host (`@rodeo/fs`, `@rodeo/io`, ...) take no time in the run, but for
+	one frame in every CHAIN calls (below).
 ]]
 
 local HttpService = game:GetService("HttpService")
@@ -21,6 +22,20 @@ local RunService = game:GetService("RunService")
 local constants = require(script.Parent.constants)
 local rodeoProto = require(script.Parent.Parent.Parent.proto.rodeo)
 local runner = require(script.Parent.run)
+
+-- A reply comes back inside the engine's own call, so the script that asked
+-- is resumed within the chain of deferred events its call began: the call
+-- fires the request, the request's handler fires the reply, and the script
+-- goes on from there four levels deeper than it was. The engine cuts such a
+-- chain at 80 deep, as Studio does ("Maximum event re-entrancy depth
+-- exceeded"), which was a script's 20th call in a row: the reply was dropped
+-- and the script waited for it for good. A Studio's reply comes over its
+-- socket, in a resumption of its own, so no chain grows there.
+--
+-- So every CHAIN-th reply is handed over at the next frame instead, where a
+-- new chain begins. A run of calls takes a frame of the run's time for every
+-- CHAIN of them (no host time: a frame is the run's own clock).
+local CHAIN = 12
 
 return function(Context: any)
 	local hostCall = Context.HostCall
@@ -68,6 +83,8 @@ return function(Context: any)
 
 	local over = false
 	local exiting = false
+	-- Replies handed over since the last one that began a new chain
+	local chained = 0
 	local finished = Instance.new("BindableEvent")
 	local proc: runner.Run? = nil
 
@@ -94,7 +111,13 @@ return function(Context: any)
 		send = function(message, respond)
 			local reply = call(message)
 			if respond and reply and reply.msg and reply.msg.type == "rpcResponse" then
-				respond(reply.msg.value.res)
+				chained += 1
+				if chained >= CHAIN then
+					chained = 0
+					task.delay(0, respond, reply.msg.value.res)
+				else
+					respond(reply.msg.value.res)
+				end
 			end
 			local sent = message.msg
 			local req = if sent and sent.type == "rpc" then sent.value.req else nil
