@@ -29,7 +29,8 @@ function hasHostCall(ree: string): boolean {
     const harness = join(dir, "Probe.luau");
     writeFileSync(harness, "return function(Context) print(Context.HostCall ~= nil) print('@done') end");
     const proc = Bun.spawnSync([ree, "run", "--harness", harness, "--seconds", "1"], {
-      env: { ...process.env, REE_HOST_CALL: "127.0.0.1:9" },
+      // (ree takes a host only with its token: one variable without the other fails the run)
+      env: { ...process.env, REE_HOST_CALL: "127.0.0.1:9", REE_HOST_TOKEN: "probe" },
       timeout: 30_000,
     });
     return proc.exitCode === 0 && JSON.parse(proc.stdout.toString()).output?.[0]?.message === "true";
