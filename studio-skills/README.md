@@ -9,15 +9,15 @@ through rodeo or the Studio MCP.
 - `curated/`  — generated from the two above (what you actually ship; don't edit)
 
 The skills ship as `StringValue`s inside the Assistant plugin, zstd-compressed in the
-rbxm — **not** fetched from any endpoint. The MCP `skill` tool only surfaces a
-server-chosen subset under `rbx-` names (13 as of Studio 0.747; its entry in
-`STUDIO_MCP_TOOLS.md` lists them); `extract.luau` dumps **all** of them.
+rbxm — **not** fetched from any endpoint. The Studio MCP serves the ones Studio chooses
+through its `list_roblox_skills` and `get_roblox_skill` tools; `extract.luau` dumps
+**all** of them.
 
 ## Workflow
 
 1. **Extract** the pristine reference:
    ```bash
-   lune run extract.luau          # Assistant.rbxm -> raw/   (all 23, verbatim)
+   lune run extract.luau          # Assistant.rbxm -> raw/   (all 25, verbatim)
    ```
    Needs Lune 0.10.5 or newer: older Lune's rbxm reader rejects the `Tags` property
    as current Studio serializes it (`mise install` on this repo gets the latest).
@@ -77,7 +77,7 @@ on their own, and your notes stay in `overlays/`. The build stops, leaving the l
 `curated/` in place, when an anchor line is gone or an overlay's skill no longer
 exists: fix the overlay and build again.
 
-## The 23 skills
+## The 25 skills (Studio 0.749)
 
 | Skill | What it teaches | Engine API |
 |-------|-----------------|------------|
@@ -104,28 +104,34 @@ exists: fix the overlay and build again.
 | `permissions` | work out, probe, and ask for the MCP permissions a task needs | MCP Permissions |
 | `rbx-search-asset` | how to call the `search_asset` tool | `search_asset` |
 | `rbx-generate-procedural-model` | how to call the `generate_procedural_model` tool | `generate_procedural_model` |
+| `rbx-generate-animation` | how to call the `generate_animation` tool: an animation from a text description, or an R6 animation upscaled to R15 | `generate_animation` |
+| `ugc-validation` | check a UGC avatar item or body against upload validation, fix what Studio can, explain the rest | `AvatarCreationService` |
 
 `raw/` and `curated/` content is **Roblox's**, extracted from the local install.
 `extract.luau`, `build.luau` and `overlays/` are original.
 
-`curated/` holds 20 of the 23. `build.luau` leaves out `create-skill` (it authors skills
+`curated/` holds 22 of the 25. `build.luau` leaves out `create-skill` (it authors skills
 in the Assistant's own skill store) and the two variants, `perf-profiling-ref` and
 `unit-test-testservice`, whose descriptions all but repeat their siblings'.
 
-Eighteen have a short description from their overlay. `rbx-convert-to-streaming` and
+Twenty have a short description from their overlay. `rbx-convert-to-streaming` and
 `rbx-server-authority` keep Roblox's, which are under 100 characters already.
 
 Six have notes of their own on running them with rodeo: `rbx-debug`, `rbx-scene-analysis`,
 `rbx-virtual-input`, `rbx-device-simulator`, `rbx-docs-search` and `rbx-open-cloud-usage`
-(whose current `open_cloud_invoke` flow is untested). `rbx-import-asset`, `rbx-search-asset`
-and `rbx-generate-procedural-model` only say that they need the Studio MCP. The other
-eleven carry the shared header and no notes: they haven't been run with rodeo yet.
+(whose current `open_cloud_invoke` flow is untested). `rbx-import-asset`, `rbx-search-asset`,
+`rbx-generate-procedural-model` and `rbx-generate-animation` only say that they need the
+Studio MCP. The other twelve carry the shared header and no notes: they haven't been run with rodeo yet.
 
 `server-authority`'s `code_samples/` are ModuleScripts, and the shipped rbxm has no
 readable source for any script. `extract.luau` takes their text from that skill's
 `SKILL-combined.md`, which quotes each one.
 
-## STUDIO_MCP_TOOLS.md
+## The Studio MCP's tools
 
-Reference for the live `mcp__Roblox_Studio__*` tool surface (params + what each does),
-generated from the StudioMCP proxy's `tools-cache.json`.
+An agent with the Studio MCP connected gets every tool's name, parameters and description
+from the server. To see them without one, read the tool list the StudioMCP proxy caches
+from the connected Studio: `~/Library/Roblox/StudioMCP/tools-cache.json` (each tool's
+`name`, `title`, `description` and `inputSchema`). When a Studio update brings a
+`{ToolNames.X}` the build doesn't know, X is a tool's `title` with the spaces taken out,
+and `TOOL_NAMES` in `build.luau` maps it to that tool's `name`.

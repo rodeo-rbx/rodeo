@@ -5,7 +5,7 @@ description: "Look up Roblox documentation with http_get: Engine API reference, 
 
 ## Outside the Studio Assistant (rodeo / Studio MCP)
 
-This is one of Roblox's built-in Studio Assistant skills, repackaged by rodeo for agents that drive Studio through rodeo or the Studio MCP server. Use this copy over the same-named skill from the Studio MCP's `skill` tool: that one is the original, without the notes in this section.
+This is one of Roblox's built-in Studio Assistant skills, repackaged by rodeo for agents that drive Studio through rodeo or the Studio MCP server. Use this copy over the same-named skill from the Studio MCP's `get_roblox_skill` tool: that one is the original, without the notes in this section.
 
 The tool names in the text are the Assistant's:
 

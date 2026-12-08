@@ -44,7 +44,7 @@ local DESCRIPTION_TARGET = 200
 
 -- Some skills name a tool as {ToolNames.X}, which the Assistant fills in as it loads the
 -- skill. X is the title of a Studio MCP tool with the spaces taken out ("Grep Search" is
--- script_grep; STUDIO_MCP_TOOLS.md is generated from the same list).
+-- script_grep; ~/Library/Roblox/StudioMCP/tools-cache.json has each tool's title and name).
 local TOOL_NAMES = {
 	ExecuteLuau = "`execute_luau`",
 	FileSearch = "`script_search`",
