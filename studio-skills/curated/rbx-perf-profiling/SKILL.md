@@ -108,6 +108,8 @@ The names of Scopes/Timers are typically self-explanatory, but Roblox provides a
 - *Human-friendly reference:* https://create.roblox.com/docs/performance-optimization/microprofiler/tag-table
 - *AI-readable source:* https://create.roblox.com/docs/performance-optimization/microprofiler/tag-table.md
 
+That page lists about 80 scopes. For a scope it doesn't list, LibMP's complete reference covers about 1,200 (about 260 KB, so search it rather than reading it whole): https://github.com/Roblox/libmp/releases/download/latest/ALL-SCOPES.md
+
 *(When writing scripts for deep capture analysis, monitor your script's execution time. If it takes excessively long, look for optimizations in your Luau script to speed up future runs).*
 
 Lastly, you can manually save a dump to a file from the MicroProfiler top menu via "Dump" --> "Dump in binary format". This captures exactly the same data exposed to you in-game, including the frame limit you specified. The dump (.gprx file) can later be accessed in command-line Luau (Lute) using the same LibMP module described here.
